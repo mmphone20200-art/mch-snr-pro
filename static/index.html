@@ -1,0 +1,100 @@
+
+<!doctype html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#08111f">
+<title>MCH SNR PRO AUTO</title>
+<link rel="manifest" href="/static/manifest.json">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#08111f;color:#eef4ff;font-family:system-ui,sans-serif}
+.wrap{max-width:650px;margin:auto;padding:18px 13px}
+.head{display:flex;justify-content:space-between;align-items:center}
+.brand{color:#e7b84b;font-weight:900;font-size:22px}
+.muted{color:#9aabc2;font-size:12px}
+.card{background:#122139;border:1px solid #2b405e;border-radius:16px;padding:15px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.k{color:#9aabc2;font-size:12px}
+.v{font-size:19px;font-weight:800;margin-top:5px}
+.gold{color:#e7b84b}.green{color:#22c58b}.red{color:#fa6b75}
+.signal{text-align:center;background:#0b1728;border-radius:13px;padding:18px}
+.signal b{font-size:28px;display:block;margin:8px}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.level{background:#0b1728;padding:11px;border-radius:10px}
+.level b{display:block;margin-top:5px;font-size:16px}
+.btn{background:#e7b84b;border:0;border-radius:10px;padding:12px;width:100%;font-weight:800;margin-top:10px}
+.foot{font-size:11px;line-height:1.7;color:#9aabc2}
+.status{padding:6px 10px;border-radius:20px;background:#20334d;font-size:11px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="head">
+<div>
+<div class="brand">MCH SNR PRO <small>AUTO</small></div>
+<div class="muted">XAUUSD · OANDA · M5 / M15</div>
+</div>
+<span class="status" id="connection">پەیوەندی...</span>
+</header>
+<section class="grid">
+<div class="card"><div class="k">نرخی ئێستا</div><div class="v gold" id="price">—</div><div class="muted">OANDA mid price</div></div>
+<div class="card"><div class="k">ئاراستەی M15</div><div class="v" id="bias">—</div><div class="muted">EMA trend filter</div></div>
+</section>
+<section class="card">
+<div class="k">سیگناڵی خۆکار</div>
+<div class="signal">
+<div class="muted">M15 + M5 + SNR</div>
+<b class="gold" id="signal">چاوەڕوانی داتا</b>
+<div class="muted" id="reason">شیکاریی خۆکار بار دەکرێت...</div>
+</div>
+<div class="levels">
+<div class="level"><span class="k">Support</span><b id="support">—</b></div>
+<div class="level"><span class="k">Resistance</span><b id="resistance">—</b></div>
+<div class="level"><span class="k">Entry</span><b id="entry">—</b></div>
+<div class="level"><span class="k">Stop Loss</span><b id="sl">—</b></div>
+<div class="level"><span class="k">TP1</span><b id="tp1">—</b></div>
+<div class="level"><span class="k">TP2</span><b id="tp2">—</b></div>
+<div class="level"><span class="k">TP3</span><b id="tp3">—</b></div>
+<div class="level"><span class="k">R:R</span><b id="rr">—</b></div>
+</div>
+<button class="btn" onclick="refresh()">نوێکردنەوەی شیکاری</button>
+</section>
+<section class="card foot">
+ئەم ئەپە تەنها شیکاری و ئاگادارکردنەوەی سیگناڵە؛ هیچ ئۆردەرێک نانێرێت. بۆ کارکردنی خۆکار، backend دەبێت لە سێرڤەری HTTPS بەردەوام بێت و OANDA API access ـی ڕێگەپێدراوی هەبێت. سیگناڵ دڵنیایی لە قازانج نییە.
+</section>
+<div class="muted" style="text-align:center" id="updated">—</div>
+</main>
+<script>
+const ids=['price','bias','signal','reason','support','resistance','entry','sl','tp1','tp2','tp3','rr'];
+function val(x){return Number.isFinite(Number(x))?Number(x).toFixed(2):'—'}
+async function refresh(){
+try{
+let r=await fetch('/api/analyze',{cache:'no-store'});
+let d=await r.json();
+if(!r.ok)throw Error(d.detail||'API error');
+$('connection').textContent='OANDA پەیوەستە';
+$('price').textContent=val(d.price);
+$('bias').textContent=d.bias||'—';
+$('support').textContent=val(d.support);
+$('resistance').textContent=val(d.resistance);
+$('signal').textContent=d.status;
+$('signal').className=d.status==='BUY'?'green':d.status==='SELL'?'red':'gold';
+$('reason').textContent=d.reason||'';
+['entry','sl','tp1','tp2','tp3'].forEach(k=>$(k).textContent=val(d[k]));
+$('rr').textContent=d.risk_reward||'—';
+$('updated').textContent='نوێکراوەتەوە: '+(d.updated||'');
+}catch(e){
+$('connection').textContent='پەیوەندی نییە';
+$('signal').textContent='NO DATA';
+$('reason').textContent=e.message;
+}
+}
+function $(id){return document.getElementById(id)}
+refresh();
+setInterval(refresh,15000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/static/sw.js').catch(()=>{});
+</script>
+</body>
+</html>
